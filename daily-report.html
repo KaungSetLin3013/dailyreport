@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>日次報告</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0d0f;--surface:#16161a;--s2:#1e1e24;
+  --bd:rgba(255,255,255,0.07);--bdh:rgba(255,255,255,0.15);
+  --text:#f0eeea;--muted:#6b6b78;--mid:#9898a8;
+  --accent:#e8c97d;--blue:#7dd4e8;--red:#e87d9a;--green:#7de8a8;
+  --r:10px;--rs:7px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;}
+
+.shell{display:flex;flex-direction:column;height:100vh;height:100dvh;}
+
+/* TOP BAR */
+.topbar{
+  flex-shrink:0;display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px 10px;
+  padding-top:max(12px,env(safe-area-inset-top));
+  border-bottom:1px solid var(--bd);background:var(--bg);z-index:10;
+}
+.topbar-title{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:var(--accent);letter-spacing:.05em;}
+.topbar-date{font-family:'DM Mono',monospace;font-size:13px;color:var(--mid);}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+/* TAB BAR */
+.tabbar{
+  flex-shrink:0;display:flex;overflow-x:auto;scrollbar-width:none;
+  gap:4px;padding:8px 12px;border-bottom:1px solid var(--bd);background:var(--bg);
+}
+.tabbar::-webkit-scrollbar{display:none;}
+.tab{
+  flex-shrink:0;padding:6px 12px;border-radius:99px;border:1px solid var(--bd);
+  background:transparent;color:var(--muted);font-family:'Noto Sans JP',sans-serif;
+  font-size:12px;cursor:pointer;white-space:nowrap;transition:all .18s;
+  display:flex;align-items:center;gap:5px;
+}
+.tab:hover{border-color:var(--bdh);color:var(--text);}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#0d0d0f;font-weight:700;}
+
+/* SCROLLABLE CONTENT */
+.content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+.content::-webkit-scrollbar{width:3px;}
+.content::-webkit-scrollbar-thumb{background:var(--bdh);border-radius:99px;}
+
+/* PANEL */
+.panel{display:none;padding:12px 14px 8px;animation:fi .2s ease;}
+.panel.active{display:block;}
+@keyframes fi{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
+
+/* BOTTOM NAV */
+.bottomnav{
+  flex-shrink:0;display:flex;gap:8px;
+  padding:10px 14px;
+  padding-bottom:max(10px,env(safe-area-inset-bottom));
+  border-top:1px solid var(--bd);background:var(--bg);
+}
+.btn-back{padding:12px 16px;border-radius:var(--r);border:1px solid var(--bdh);background:transparent;color:var(--mid);font-family:'Noto Sans JP',sans-serif;font-size:13px;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.btn-back:hover{color:var(--text);}
+.btn-next{flex:1;padding:12px;border-radius:var(--r);border:none;background:var(--accent);color:#0d0d0f;font-family:'Noto Sans JP',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .15s;}
+.btn-next:active{transform:scale(.98);}
+.btn-gen{flex:1;padding:12px;border-radius:var(--r);border:none;background:var(--accent);color:#0d0d0f;font-family:'Noto Sans JP',sans-serif;font-size:14px;font-weight:700;cursor:pointer;}
+.btn-copy{flex:1;padding:12px;border-radius:var(--r);border:1px solid var(--bdh);background:transparent;color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:14px;cursor:pointer;display:none;}
+.btn-copy.copied{border-color:var(--green);color:var(--green);}
+
+/* SECTION LABEL */
+.sec{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:10px 0 5px;}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--bd);border-radius:var(--r);padding:11px 13px;margin-bottom:7px;}
+.card:focus-within{border-color:var(--bdh);}
+
+/* FIELD */
+.field{margin-bottom:9px;}
+.field:last-child{margin-bottom:0;}
+.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;}
+.field input{
+  width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:var(--rs);
+  padding:10px 12px;color:var(--text);font-family:'DM Mono',monospace;font-size:16px;font-weight:500;
+  outline:none;transition:border-color .15s;-moz-appearance:textfield;
+}
+.field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.field input:focus{border-color:var(--accent);}
+.field input::placeholder{color:var(--muted);font-size:13px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.hint{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;margin-top:4px;}
+
+/* RESULT ROW */
+.rrow{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--bd);}
+.rrow:last-child{border-bottom:none;}
+.rl{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;}
+.rv{font-family:'DM Mono',monospace;font-size:14px;font-weight:500;color:var(--text);}
+.rv.ac{color:var(--accent);}
+.badge{font-size:9px;background:rgba(232,201,125,.12);color:var(--accent);padding:1px 5px;border-radius:99px;}
+
+/* BILL ROW */
+.brow{display:grid;grid-template-columns:22px 64px 1fr 64px;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--bd);}
+.brow:last-child{border-bottom:none;}
+.bicon{font-size:16px;text-align:center;}
+.bname{font-size:12px;color:var(--mid);font-family:'DM Mono',monospace;}
+.binput{
+  background:var(--s2);border:1px solid var(--bd);border-radius:var(--rs);
+  padding:9px 8px;color:var(--text);font-family:'DM Mono',monospace;font-size:15px;font-weight:500;
+  outline:none;width:100%;-moz-appearance:textfield;transition:border-color .15s;text-align:center;
+}
+.binput::-webkit-outer-spin-button,.binput::-webkit-inner-spin-button{-webkit-appearance:none;}
+.binput:focus{border-color:var(--accent);}
+.bsub{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);text-align:right;}
+.bsub.nz{color:var(--accent);}
+
+/* COIN HEADER */
+.chdr-row{display:grid;grid-template-columns:22px 56px 1fr 1fr 64px;gap:6px;padding-bottom:5px;margin-bottom:2px;border-bottom:1px solid var(--bd);}
+.chdr{font-size:9px;color:var(--muted);font-family:'DM Mono',monospace;text-align:center;letter-spacing:.04em;}
+
+/* COIN ROW */
+.crow{display:grid;grid-template-columns:22px 56px 1fr 1fr 64px;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--bd);}
+.crow:last-child{border-bottom:none;}
+.cname{font-size:12px;color:var(--mid);font-family:'DM Mono',monospace;}
+.cinput{
+  background:var(--s2);border:1px solid var(--bd);border-radius:var(--rs);
+  padding:9px 6px;color:var(--text);font-family:'DM Mono',monospace;font-size:14px;font-weight:500;
+  outline:none;width:100%;-moz-appearance:textfield;transition:border-color .15s;text-align:center;
+}
+.cinput::-webkit-outer-spin-button,.cinput::-webkit-inner-spin-button{-webkit-appearance:none;}
+.cinput:focus{border-color:var(--blue);}
+.csub{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);text-align:right;}
+.csub.nz{color:var(--blue);}
+
+/* TOTAL BAR */
+.tbar{display:flex;justify-content:space-between;align-items:center;background:var(--s2);border:1px solid var(--bdh);border-radius:var(--r);padding:11px 14px;margin:6px 0;}
+.tbar-lbl{font-size:12px;color:var(--muted);font-family:'DM Mono',monospace;}
+.tbar-val{font-family:'DM Mono',monospace;font-size:20px;font-weight:500;color:var(--accent);}
+
+/* OUTPUT */
+.outbox{background:var(--s2);border:1px solid var(--bdh);border-radius:var(--r);padding:13px;font-family:'DM Mono',monospace;font-size:12px;line-height:1.9;color:var(--text);white-space:pre-wrap;display:none;margin-bottom:6px;}
+.outbox.vis{display:block;}
+
+/* PILLS */
+.pills{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;}
+.pill{padding:4px 10px;border-radius:99px;border:1px solid var(--bd);font-size:11px;font-family:'DM Mono',monospace;color:var(--muted);}
+.pill.ok{border-color:rgba(125,212,232,.25);color:var(--blue);}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="dot"></span>
+      <span class="topbar-title">数字報告システム</span>
+    </div>
+    <span class="topbar-date" id="hdr-date">—月—日</span>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tabbar">
+    <button class="tab active" onclick="showTab(0)">📅 日付</button>
+    <button class="tab" onclick="showTab(1)">💰 売上</button>
+    <button class="tab" onclick="showTab(2)">👥 客数・肉</button>
+    <button class="tab" onclick="showTab(3)">🥬 薬味</button>
+    <button class="tab" onclick="showTab(4)">💴 レジ</button>
+    <button class="tab" onclick="showTab(5)">📋 出力</button>
+  </div>
+
+  <!-- SCROLLABLE CONTENT -->
+  <div class="content" id="content">
+
+    <!-- P0: DATE -->
+    <div class="panel active" id="p0">
+      <div class="sec">// 営業日</div>
+      <div class="card">
+        <div class="g2">
+          <div class="field"><label>月 Month</label><input type="number" id="month" value="3" min="1" max="12" inputmode="numeric" oninput="calc();updateHeader()"></div>
+          <div class="field"><label>日 Day</label><input type="number" id="day" value="25" min="1" max="31" inputmode="numeric" oninput="calc();updateHeader()"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- P1: SALES -->
+    <div class="panel" id="p1">
+      <div class="sec">// 売上入金</div>
+      <div class="card">
+        <div class="field"><label>税込売上 Total incl. tax (円)</label><input type="number" id="sales_tax" placeholder="例: 477300" inputmode="numeric" oninput="calc()"></div>
+        <div class="hint">税抜売上 = 税込 ÷ 1.1</div>
+        <div style="height:9px;"></div>
+        <div class="field"><label>入金予定金額 Cash deposit (円)</label><input type="number" id="cash_deposit" placeholder="例: 303400" inputmode="numeric" oninput="calc()"></div>
+        <div class="hint">硬貨 = 入金 % 1000　　お札 = 入金 − 硬貨</div>
+      </div>
+      <div class="sec">// 自動計算</div>
+      <div class="card">
+        <div class="rrow"><span class="rl">税抜売上 <span class="badge">AUTO</span></span><span class="rv ac" id="r_sales_excl">—</span></div>
+        <div class="rrow"><span class="rl">入金予定金額</span><span class="rv" id="r_deposit">—</span></div>
+        <div class="rrow"><span class="rl">　○お札 <span class="badge">AUTO</span></span><span class="rv" id="r_bills">—</span></div>
+        <div class="rrow"><span class="rl">　○硬貨 <span class="badge">AUTO</span></span><span class="rv" id="r_coins">—</span></div>
+      </div>
+    </div>
+
+    <!-- P2: CUSTOMERS & MEAT -->
+    <div class="panel" id="p2">
+      <div class="sec">// 客数</div>
+      <div class="card">
+        <div class="field"><label>客数 Customer count (名)</label><input type="number" id="customers" placeholder="例: 402" inputmode="numeric" oninput="calc()"></div>
+      </div>
+      <div class="sec">// 腕肉・バラ肉</div>
+      <div class="card">
+        <div class="field"><label>腕肉使用量 (g)</label><input type="number" id="arm_meat" placeholder="例: 342781" inputmode="numeric" oninput="calc()"></div>
+        <div class="field"><label>ロス (杯)</label><input type="number" id="loss" placeholder="例: 9" inputmode="numeric" oninput="calc()"></div>
+      </div>
+    </div>
+
+    <!-- P3: TOPPINGS -->
+    <div class="panel" id="p3">
+      <div class="sec">// トッピング注文数</div>
+      <div class="card">
+        <div class="field"><label>ネギトッピング注文数 (servings)</label><input type="number" id="negi_top" placeholder="例: 50" inputmode="numeric" oninput="calc()"></div>
+        <div class="hint">ネギ = (注文数 × 40g) + (客数 × 30g)</div>
+        <div style="height:9px;"></div>
+        <div class="field"><label>メンマトッピング注文数 (servings)</label><input type="number" id="menma_top" placeholder="例: 30" inputmode="numeric" oninput="calc()"></div>
+        <div class="hint">メンマ = (注文数 × 80g) + (客数 × 10g)</div>
+      </div>
+      <div class="sec">// 自動計算</div>
+      <div class="card">
+        <div class="rrow"><span class="rl">ネギ使用量 <span class="badge">AUTO</span></span><span class="rv ac" id="r_negi">—</span></div>
+        <div class="rrow"><span class="rl">メンマ使用量 <span class="badge">AUTO</span></span><span class="rv ac" id="r_menma">—</span></div>
+      </div>
+    </div>
+
+    <!-- P4: REGISTER -->
+    <div class="panel" id="p4">
+      <div class="sec">// お札 Bills</div>
+      <div class="card" id="bill-list"></div>
+      <div class="sec">// 硬貨 Coins &nbsp;<span style="font-weight:400;color:var(--muted);font-size:10px;">1本 = 50枚</span></div>
+      <div class="card">
+        <div class="chdr-row">
+          <span></span><span></span>
+          <span class="chdr">本 bars</span>
+          <span class="chdr">枚 loose</span>
+          <span></span>
+        </div>
+        <div id="coin-list"></div>
+      </div>
+      <div class="tbar">
+        <span class="tbar-lbl">レジ合計</span>
+        <span class="tbar-val" id="reg_total">0円</span>
+      </div>
+      <div class="card">
+        <div class="rrow"><span class="rl">レジ準備金 <span class="badge">AUTO</span></span><span class="rv ac" id="r_junbi">—</span></div>
+        <div class="rrow"><span class="rl">過不足金額 <span class="badge">AUTO</span></span><span class="rv" id="r_kafusoku">—</span></div>
+        <div class="hint" style="margin-top:5px;">準備金 = min(合計,240,000)　過不足 = 合計 − 240,000</div>
+      </div>
+    </div>
+
+    <!-- P5: OUTPUT -->
+    <div class="panel" id="p5">
+      <div class="pills" id="pills"></div>
+      <div class="outbox" id="outbox"></div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- BOTTOM NAV -->
+  <div class="bottomnav" id="bottomnav"></div>
+
+</div><!-- /shell -->
+
+<script>
+const BILLS=[{v:10000,label:'10,000円',icon:'💴'},{v:5000,label:'5,000円',icon:'💴'},{v:1000,label:'1,000円',icon:'💵'}];
+const COINS=[{v:500,label:'500円',icon:'🪙'},{v:100,label:'100円',icon:'🪙'},{v:50,label:'50円',icon:'🪙'},{v:10,label:'10円',icon:'🪙'},{v:5,label:'5円',icon:'🪙'},{v:1,label:'1円',icon:'🪙'}];
+let cur=0;
+
+function buildRegister(){
+  document.getElementById('bill-list').innerHTML=BILLS.map(b=>`
+    <div class="brow">
+      <span class="bicon">${b.icon}</span>
+      <span class="bname">${b.label}</span>
+      <input class="binput" type="number" id="bill_${b.v}" placeholder="0" min="0" inputmode="numeric" oninput="calcReg()">
+      <span class="bsub" id="bsub_${b.v}">—</span>
+    </div>`).join('');
+
+  document.getElementById('coin-list').innerHTML=COINS.map(c=>`
+    <div class="crow">
+      <span class="bicon">${c.icon}</span>
+      <span class="cname">${c.label}</span>
+      <input class="cinput" type="number" id="cbar_${c.v}" placeholder="0" min="0" inputmode="numeric" oninput="calcReg()">
+      <input class="cinput" type="number" id="cloose_${c.v}" placeholder="0" min="0" inputmode="numeric" oninput="calcReg()">
+      <span class="csub" id="csub_${c.v}">—</span>
+    </div>`).join('');
+}
+
+function gvi(id){return parseInt(document.getElementById(id).value)||0;}
+function gv(id){return parseFloat(document.getElementById(id).value)||0;}
+function fmt(n){return Math.round(n).toLocaleString('ja-JP');}
+
+function calcReg(){
+  let total=0;
+  BILLS.forEach(b=>{
+    const q=gvi('bill_'+b.v),s=q*b.v;total+=s;
+    const el=document.getElementById('bsub_'+b.v);
+    el.textContent=q>0?fmt(s)+'円':'—';el.className='bsub'+(q>0?' nz':'');
+  });
+  COINS.forEach(c=>{
+    const bars=gvi('cbar_'+c.v),loose=gvi('cloose_'+c.v),tot=bars*50+loose,s=tot*c.v;total+=s;
+    const el=document.getElementById('csub_'+c.v);
+    el.textContent=tot>0?fmt(s)+'円':'—';el.className='csub'+(tot>0?' nz':'');
+  });
+  document.getElementById('reg_total').textContent=fmt(total)+'円';
+  const junbi=Math.min(total,240000),kafusoku=total-240000;
+  document.getElementById('r_junbi').textContent=fmt(junbi)+'円';
+  const kEl=document.getElementById('r_kafusoku');
+  kEl.textContent=(kafusoku===0?'0':(kafusoku>0?'+':'')+fmt(kafusoku))+'円';
+  kEl.style.color=kafusoku>0?'var(--accent)':kafusoku<0?'var(--red)':'var(--green)';
+}
+
+function getRegTotal(){
+  let t=0;
+  BILLS.forEach(b=>{t+=gvi('bill_'+b.v)*b.v;});
+  COINS.forEach(c=>{t+=(gvi('cbar_'+c.v)*50+gvi('cloose_'+c.v))*c.v;});
+  return t;
+}
+
+function calc(){
+  const st=gv('sales_tax'),cash=gv('cash_deposit');
+  document.getElementById('r_sales_excl').textContent=st?fmt(Math.floor(st/1.1))+'円':'—';
+  if(cash){
+    const coins=cash%1000,bills=cash-coins;
+    document.getElementById('r_deposit').textContent=fmt(cash)+'円';
+    document.getElementById('r_bills').textContent=fmt(bills)+'円';
+    document.getElementById('r_coins').textContent=fmt(coins)+'円';
+  }else{
+    ['r_deposit','r_bills','r_coins'].forEach(id=>document.getElementById(id).textContent='—');
+  }
+  const cust=gv('customers'),nt=gv('negi_top'),mt=gv('menma_top');
+  document.getElementById('r_negi').textContent=(cust||nt)?fmt(nt*40+cust*30)+'g':'—';
+  document.getElementById('r_menma').textContent=(cust||mt)?fmt(mt*80+cust*10)+'g':'—';
+}
+
+function updateHeader(){
+  const m=gv('month')||'—',d=gv('day')||'—';
+  document.getElementById('hdr-date').textContent=m+'月'+d+'日';
+}
+
+function renderNav(){
+  const bn=document.getElementById('bottomnav');
+  if(cur===5){
+    bn.innerHTML=`
+      <button class="btn-back" onclick="showTab(4)">← レジ</button>
+      <button class="btn-gen" onclick="generate()">レポート生成</button>
+      <button class="btn-copy" id="copy-btn" onclick="copyText()">コピー</button>`;
+  }else{
+    const labels=['売上入力へ →','客数・肉へ →','薬味へ →','レジへ →','出力へ →'];
+    const backs=[null,'← 日付','← 売上','← 客数・肉','← 薬味'];
+    let h='';
+    if(backs[cur]) h+=`<button class="btn-back" onclick="showTab(${cur-1})">${backs[cur]}</button>`;
+    h+=`<button class="btn-next" onclick="showTab(${cur+1})">${labels[cur]}</button>`;
+    bn.innerHTML=h;
+  }
+}
+
+function showTab(i){
+  cur=i;
+  document.querySelectorAll('.panel').forEach((p,j)=>p.classList.toggle('active',i===j));
+  document.querySelectorAll('.tab').forEach((b,j)=>b.classList.toggle('active',i===j));
+  document.getElementById('content').scrollTop=0;
+  renderNav();
+  if(i===5)buildPills();
+}
+
+function buildPills(){
+  const pills=[
+    {l:'売上',v:gv('sales_tax')?fmt(gv('sales_tax'))+'円':null},
+    {l:'入金',v:gv('cash_deposit')?fmt(gv('cash_deposit'))+'円':null},
+    {l:'客数',v:gv('customers')?fmt(gv('customers'))+'名':null},
+    {l:'腕肉',v:gv('arm_meat')?fmt(gv('arm_meat'))+'g':null},
+    {l:'レジ',v:getRegTotal()?fmt(getRegTotal())+'円':null},
+  ];
+  document.getElementById('pills').innerHTML=pills.map(p=>
+    `<span class="pill${p.v?' ok':''}">${p.l}: ${p.v||'未入力'}</span>`).join('');
+}
+
+function generate(){
+  const m=gv('month'),d=gv('day'),st=gv('sales_tax'),cash=gv('cash_deposit');
+  const excl=Math.floor(st/1.1),coins=cash%1000,bills=cash-coins;
+  const cust=gv('customers'),arm=gv('arm_meat'),loss=gv('loss');
+  const nt=gv('negi_top'),mt=gv('menma_top');
+  const negi=nt*40+cust*30,menma=mt*80+cust*10;
+  const regTotal=getRegTotal(),junbi=Math.min(regTotal,240000),kafusoku=regTotal-240000;
+  const report=`■ ${m}月　${d}日 数字報告\n\n【売上入金報告】\n税抜売上:${fmt(excl)}円\n入金予定金額:${fmt(cash)}円\n内訳\n　○お札${fmt(bills)}円\n　○硬貨　${fmt(coins)}円\n\n◾️客数名${fmt(cust)}様\n\n◾️営業終了後の腕肉&バラ肉の1日使用量\n腕肉　${fmt(arm)}g\nロス　　　${loss}杯\n\n◾️営業終了後のネギ&メンマの1日使用量\nネギ ${fmt(negi)}g\nメンマ${fmt(menma)}g\n\n過不足金額: ${fmt(kafusoku)}円\nレジ準備金:${fmt(junbi)}円`;
+  const ob=document.getElementById('outbox');
+  ob.textContent=report;ob.classList.add('vis');
+  const cb=document.getElementById('copy-btn');
+  if(cb){cb.style.display='flex';cb.textContent='コピー';cb.classList.remove('copied');}
+}
+
+function copyText(){
+  navigator.clipboard.writeText(document.getElementById('outbox').textContent).then(()=>{
+    const btn=document.getElementById('copy-btn');
+    btn.textContent='コピー済 ✓';btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent='コピー';btn.classList.remove('copied');},2500);
+  });
+}
+
+buildRegister();
+calcReg();
+updateHeader();
+renderNav();
+</script>
+</body>
+</html>
